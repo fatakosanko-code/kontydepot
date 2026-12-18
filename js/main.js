@@ -1,123 +1,157 @@
-// Navbar scroll effect
+/* KontyDepot — main.js */
+
+// ===== Navbar scroll =====
 const navbar = document.getElementById('navbar');
+function handleNavScroll() {
+  if (!navbar) return;
+  if (window.scrollY > 60) navbar.classList.add('scrolled');
+  else navbar.classList.remove('scrolled');
+}
+window.addEventListener('scroll', handleNavScroll, { passive: true });
+handleNavScroll();
 
-window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-        navbar.classList.add('scrolled');
-    } else {
-        navbar.classList.remove('scrolled');
-    }
-});
-
-// Mobile navigation toggle
+// ===== Mobile nav =====
 const navToggle = document.getElementById('navToggle');
 const navLinks = document.getElementById('navLinks');
+const overlay = document.getElementById('mobileOverlay');
 
-navToggle.addEventListener('click', () => {
-    navLinks.classList.toggle('active');
-    navToggle.classList.toggle('active');
+function openNav() {
+  if (!navLinks) return;
+  navLinks.classList.add('mobile-open');
+  if (overlay) overlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeNav() {
+  if (!navLinks) return;
+  navLinks.classList.remove('mobile-open');
+  if (overlay) overlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+if (navToggle) navToggle.addEventListener('click', () => {
+  navLinks.classList.contains('mobile-open') ? closeNav() : openNav();
 });
+if (overlay) overlay.addEventListener('click', closeNav);
+if (navLinks) navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', closeNav));
 
-// Close mobile nav on link click
-navLinks.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', () => {
-        navLinks.classList.remove('active');
-        navToggle.classList.remove('active');
-    });
-});
-
-// Scroll animations
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-};
-
+// ===== Fade-in on scroll =====
 const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-        }
-    });
-}, observerOptions);
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
-// Add fade-in class to animatable elements
-document.querySelectorAll('.service-card, .project-card, .stat, .contact-item, .section-header').forEach(el => {
-    el.classList.add('fade-in');
-    observer.observe(el);
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+// ===== Catalogue filter =====
+const filterBtns = document.querySelectorAll('.filter-btn');
+const catSections = document.querySelectorAll('.cat-section');
+
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    filterBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.dataset.filter;
+    catSections.forEach(sec => {
+      if (filter === 'all' || sec.dataset.cat === filter) {
+        sec.style.display = '';
+      } else {
+        sec.style.display = 'none';
+      }
+    });
+  });
 });
 
-// Counter animation for stats
-function animateCounters() {
-    const counters = document.querySelectorAll('.stat-number');
-    counters.forEach(counter => {
-        const target = parseInt(counter.getAttribute('data-target'));
-        if (!target) return;
+// ===== FAQ accordion =====
+document.querySelectorAll('.faq-q').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const item = btn.closest('.faq-item');
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  });
+});
 
-        const duration = 2000;
-        const start = performance.now();
+// ===== Devis form =====
+const devisForm = document.getElementById('devisForm');
+const formSuccess = document.getElementById('formSuccess');
 
-        function update(currentTime) {
-            const elapsed = currentTime - start;
-            const progress = Math.min(elapsed / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            counter.textContent = Math.round(target * eased) + '+';
-
-            if (progress < 1) {
-                requestAnimationFrame(update);
-            }
-        }
-
-        requestAnimationFrame(update);
-    });
-}
-
-// Trigger counter animation when stats section is visible
-const statsSection = document.querySelector('.stats-grid');
-if (statsSection) {
-    const statsObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                animateCounters();
-                statsObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.5 });
-
-    statsObserver.observe(statsSection);
-}
-
-// Contact form handling
-const contactForm = document.getElementById('contactForm');
-
-contactForm.addEventListener('submit', (e) => {
+if (devisForm) {
+  devisForm.addEventListener('submit', (e) => {
     e.preventDefault();
-
-    const formData = new FormData(contactForm);
-    const data = Object.fromEntries(formData);
-
-    // Show success feedback
-    const btn = contactForm.querySelector('button[type="submit"]');
-    const originalText = btn.textContent;
-    btn.textContent = 'Message envoyé !';
-    btn.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
-
-    setTimeout(() => {
-        btn.textContent = originalText;
-        btn.style.background = '';
-        contactForm.reset();
-    }, 3000);
-});
-
-// Smooth scroll for anchor links
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            target.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }
+    let valid = true;
+    const required = devisForm.querySelectorAll('[required]');
+    required.forEach(field => {
+      const err = document.getElementById(field.id + '-error');
+      if (!field.value.trim() || (field.type === 'checkbox' && !field.checked)) {
+        if (err) { err.textContent = 'Ce champ est requis.'; err.classList.add('show'); }
+        field.style.borderColor = '#e53e3e';
+        valid = false;
+      } else {
+        if (err) err.classList.remove('show');
+        field.style.borderColor = '';
+      }
     });
-});
+    if (!valid) return;
+
+    // Check products
+    const checked = devisForm.querySelectorAll('input[name="produits"]:checked');
+    if (checked.length === 0) {
+      valid = false;
+      const prodErr = document.getElementById('produits-error');
+      if (prodErr) { prodErr.textContent = 'Sélectionnez au moins un produit.'; prodErr.classList.add('show'); }
+    }
+    if (!valid) return;
+
+    const btn = document.getElementById('submitBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.querySelector('.btn-text').textContent = 'Envoi en cours…';
+    }
+    // Simulate async
+    setTimeout(() => {
+      if (devisForm) devisForm.style.display = 'none';
+      if (formSuccess) formSuccess.style.display = 'block';
+    }, 1200);
+  });
+
+  // Live validation
+  devisForm.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(field => {
+    field.addEventListener('blur', () => {
+      const err = document.getElementById(field.id + '-error');
+      if (field.required && !field.value.trim()) {
+        if (err) { err.textContent = 'Ce champ est requis.'; err.classList.add('show'); }
+        field.style.borderColor = '#e53e3e';
+      } else {
+        if (err) err.classList.remove('show');
+        field.style.borderColor = '';
+      }
+    });
+  });
+}
+
+// ===== File upload preview =====
+const fileInput = document.getElementById('fichier');
+const filePreview = document.getElementById('filePreview');
+if (fileInput && filePreview) {
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) { filePreview.textContent = ''; return; }
+    filePreview.textContent = `Fichier sélectionné : ${file.name} (${(file.size/1024).toFixed(1)} Ko)`;
+    filePreview.style.cssText = 'margin-top:10px;font-size:.8rem;color:var(--fg-2)';
+  });
+}
+
+// ===== Devis URL pre-fill =====
+const urlParams = new URLSearchParams(window.location.search);
+const produit = urlParams.get('produit');
+if (produit) {
+  const map = {
+    'totebag': 'tote-bag', 'tote-bag': 'tote-bag',
+    'tablier': 'tablier',
+    'tshirt': 'tshirt', 'polo': 'polo'
+  };
+  const val = map[produit] || produit;
+  const cb = document.querySelector(`input[name="produits"][value="${val}"]`);
+  if (cb) cb.checked = true;
+}
